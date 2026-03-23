@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเช็คคะแนน - การจัดการเรียนรู้คณิตศาสตร์ 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --bg-input: #0f172a;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.3);
+    --accent-dark: #0284c7;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #334155;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --grade-a: #34d399;
+    --grade-b-plus: #38bdf8;
+    --grade-b: #818cf8;
+    --grade-c-plus: #fbbf24;
+    --grade-c: #fb923c;
+    --grade-d-plus: #f87171;
+    --grade-d: #ef4444;
+    --grade-f: #dc2626;
+  }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  .bg-pattern {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(129, 140, 248, 0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(52, 211, 153, 0.05) 0%, transparent 50%);
+    z-index: 0;
+    animation: bgShift 20s ease-in-out infinite alternate;
+  }
+
+  @keyframes bgShift {
+    0% { opacity: 0.8; }
+    100% { opacity: 1.2; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    animation: fadeDown 0.8s ease-out;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .header-icon {
+    width: 64px; height: 64px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 8px 32px rgba(56, 189, 248, 0.3);
+    animation: iconPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes iconPulse {
+    0%, 100% { box-shadow: 0 8px 32px rgba(56, 189, 248, 0.3); }
+    50% { box-shadow: 0 8px 48px rgba(56, 189, 248, 0.5); }
+  }
+
+  .header h1 {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--accent), #818cf8, var(--success));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.4;
+  }
+
+  .header .subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 6px;
+    font-weight: 300;
+  }
+
+  .header .instructor {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* Search Section */
+  .search-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s ease-out 0.2s both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .search-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), #818cf8, var(--success));
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .search-label {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-label span { font-size: 18px; }
+
+  .input-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .input-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  .input-wrapper input {
+    width: 100%;
+    padding: 16px 20px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    color: var(--text-primary);
+    outline: none;
+    transition: all 0.3s ease;
+  }
+
+  .input-wrapper input::placeholder {
+    color: var(--text-muted);
+    font-weight: 300;
+    letter-spacing: 0;
+    font-size: 15px;
+  }
+
+  .input-wrapper input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+
+  .btn-search {
+    padding: 16px 28px;
+    font-family: 'Prompt', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .btn-search:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.4);
+  }
+
+  .btn-search:active { transform: translateY(0); }
+
+  .error-msg {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    border-radius: 12px;
+    color: var(--danger);
+    font-size: 14px;
+    display: none;
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Result Section */
+  .result-section {
+    display: none;
+    animation: fadeUp 0.6s ease-out;
+  }
+
+  /* Student Info Card */
+  .student-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .student-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), #818cf8);
+  }
+
+  .student-info-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .student-name-block h2 {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--text-primary);
+  }
+
+  .student-id {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: monospace;
+    letter-spacing: 1px;
+  }
+
+  .grade-badge {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+    line-height: 1;
+    padding: 10px 24px;
+    border-radius: 16px;
+    text-align: center;
+    min-width: 80px;
+  }
+
+  .grade-badge small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    margin-bottom: 2px;
+    opacity: 0.8;
+  }
+
+  /* Score Bars */
+  .scores-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 60px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .score-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .score-bar-bg {
+    height: 28px;
+    background: var(--bg-input);
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 14px;
+    transition: width 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    position: relative;
+    width: 0;
+  }
+
+  .score-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    animation: shimmer 2s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .score-value {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    text-align: right;
+    color: var(--text-primary);
+  }
+
+  /* Total Score */
+  .total-section {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .total-label {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text-primary);
+  }
+
+  .total-score {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+  }
+
+  .total-score small {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  /* Grading Criteria */
+  .criteria-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+
+  .criteria-title {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .criteria-item {
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 10px;
+    background: var(--bg-input);
+    transition: all 0.3s ease;
+  }
+
+  .criteria-item.active {
+    transform: scale(1.05);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+
+  .criteria-grade {
+    font-family: 'Prompt', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    display: block;
+  }
+
+  .criteria-range {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Back button */
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    font-family: 'Prompt', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 8px;
+  }
+
+  .btn-back:hover {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--accent);
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .container { padding: 16px 14px 40px; }
+    .search-section { padding: 24px 18px; }
+    .input-group { flex-direction: column; }
+    .btn-search { width: 100%; text-align: center; }
+    .header h1 { font-size: 18px; }
+    .student-card { padding: 20px 18px; }
+    .score-row { grid-template-columns: 90px 1fr 50px; gap: 8px; }
+    .criteria-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .student-info-header { flex-direction: column; align-items: flex-start; }
+    .grade-badge { font-size: 28px; padding: 8px 18px; }
+    .criteria-item { padding: 8px 4px; }
+    .criteria-grade { font-size: 15px; }
+    .criteria-range { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-pattern"></div>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">📊</div>
+    <h1>ระบบตรวจสอบคะแนน</h1>
+    <div class="subtitle">รายวิชา การจัดการเรียนรู้คณิตศาสตร์ 1</div>
+    <div class="instructor">ผู้สอน : อาจารย์ชิษณุชา บุญประสารฤทธิ์</div>
+  </div>
+
+  <!-- Search Section -->
+  <div class="search-section" id="searchSection">
+    <div class="search-label"><span>🔍</span> กรอกรหัสนิสิตเพื่อตรวจสอบคะแนน</div>
+    <div class="input-group">
+      <div class="input-wrapper">
+        <input type="text" id="studentIdInput" placeholder="เช่น 6720602195" maxlength="10" inputmode="numeric" autocomplete="off">
+      </div>
+      <button class="btn-search" onclick="searchScore()">ค้นหา</button>
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- Result Section -->
+  <div class="result-section" id="resultSection">
+    <!-- Student Card -->
+    <div class="student-card" id="studentCard"></div>
+
+    <!-- Grading Criteria -->
+    <div class="criteria-card" id="criteriaCard">
+      <div class="criteria-title"><span>📋</span> เกณฑ์การตัดเกรด</div>
+      <div class="criteria-grid" id="criteriaGrid"></div>
+    </div>
+
+    <button class="btn-back" onclick="goBack()">← ค้นหาใหม่</button>
+  </div>
+
+  <div class="footer">
+    ระบบตรวจสอบคะแนนออนไลน์ — ภาคเรียนที่ 2/2568
+  </div>
+</div>
+
+<script>
+// Student Data
+const students = [
+  {id:"6720602195",name:"นางสาวกรองแก้ว วงศ์กนกภัทร",final:19,midterm:16,attend:10,hw1:12,hw2:20,total:77,grade:"B"},
+  {id:"6720602209",name:"นายกิตติศักดิ์ ศรียอดแส",final:20,midterm:12,attend:10,hw1:12,hw2:19.5,total:73.5,grade:"C+"},
+  {id:"6720602225",name:"นางสาวปัณฑ์ลภัส บุญสร้าง",final:19,midterm:15,attend:10,hw1:13,hw2:18,total:75,grade:"B"},
+  {id:"6720602233",name:"นางสาวจิรภิญญา เขียมสุวรรณ",final:25,midterm:18,attend:10,hw1:13,hw2:22.5,total:88.5,grade:"A"},
+  {id:"6720602241",name:"นางสาวชัญญานุช จงประเสริฐ",final:19,midterm:17,attend:10,hw1:13,hw2:17.5,total:76.5,grade:"B"},
+  {id:"6720602250",name:"นางสาวฐิติมา แก้วหนองโพธิ์",final:21,midterm:15,attend:10,hw1:13,hw2:23,total:82,grade:"B+"},
+  {id:"6720602268",name:"นายธนดล อนวัชชสุข",final:18,midterm:12,attend:10,hw1:12,hw2:19,total:71,grade:"C+"},
+  {id:"6720602276",name:"นางสาวธนพร อยู่สวัสดิ์",final:29,midterm:16,attend:10,hw1:12,hw2:16.5,total:83.5,grade:"B+"},
+  {id:"6720602284",name:"นายธนภูมิ จันทราภาสน์",final:22,midterm:14,attend:10,hw1:14,hw2:16.5,total:76.5,grade:"B"},
+  {id:"6720602292",name:"นางสาวธัญชนก แป้นขำ",final:22,midterm:14,attend:10,hw1:13,hw2:19,total:78,grade:"B"},
+  {id:"6720602306",name:"นางสาวธัญชนก รุ่งเรือง",final:19,midterm:18,attend:10,hw1:13,hw2:22,total:82,grade:"B+"},
+  {id:"6720602314",name:"นายธันวา พูลทรัพย์เจริญ",final:25,midterm:13,attend:10,hw1:13,hw2:19,total:80,grade:"B+"},
+  {id:"6720602322",name:"นายธีร์กวิน เจริญพันธุ์",final:26,midterm:12,attend:10,hw1:12,hw2:18,total:78,grade:"B"},
+  {id:"6720602331",name:"นางสาวนพกานต์ กิจเจริญ",final:24,midterm:16,attend:10,hw1:13,hw2:22,total:85,grade:"A"},
+  {id:"6720602349",name:"นางสาวนภาพร เย็นลับ",final:29,midterm:19,attend:10,hw1:13,hw2:23,total:94,grade:"A"},
+  {id:"6720602357",name:"นางสาวนวพรรษ ศรีสมพงษ์",final:22,midterm:16,attend:10,hw1:14,hw2:18,total:80,grade:"B+"},
+  {id:"6720602365",name:"นางสาวนาริศา หล้าสุดตา",final:16,midterm:14,attend:10,hw1:13,hw2:17.5,total:70.5,grade:"C+"},
+  {id:"6720602373",name:"นางสาวนิชนันท์ รักษาสัตย์",final:25,midterm:14,attend:10,hw1:14,hw2:18.5,total:81.5,grade:"B+"},
+  {id:"6720602390",name:"นายบวรกานต์ วงษ์พันธุ์ลักษณ์",final:16,midterm:11,attend:10,hw1:12,hw2:19,total:68,grade:"C"},
+  {id:"6720602403",name:"นางสาวบุษกร สุทจิต",final:28,midterm:17,attend:10,hw1:14,hw2:20,total:89,grade:"A"},
+  {id:"6720602411",name:"นางสาวบุษบา ภู่เอี่ยม",final:21,midterm:17,attend:10,hw1:14,hw2:21.5,total:83.5,grade:"B+"},
+  {id:"6720602420",name:"นางสาวเบญจวรรณ บุญตา",final:20,midterm:17,attend:10,hw1:13,hw2:23.5,total:83.5,grade:"B+"},
+  {id:"6720602438",name:"นางสาวปฐมพร กมลาสน์กมุท",final:20,midterm:17,attend:10,hw1:12,hw2:24,total:83,grade:"B+"},
+  {id:"6720602446",name:"นางสาวปณิตา กรส่งแก้ว",final:19,midterm:13,attend:10,hw1:12,hw2:18,total:72,grade:"C+"},
+  {id:"6720602454",name:"นางสาวปรียาภัทร พาชัย",final:22,midterm:15,attend:10,hw1:13,hw2:19,total:79,grade:"B"},
+  {id:"6720602462",name:"นางสาวปาริยา ต้นภูเขียว",final:20,midterm:13,attend:10,hw1:13,hw2:22,total:78,grade:"B"},
+  {id:"6720602471",name:"นางสาวปิญชาน์ อุดมขันธ์",final:20,midterm:14,attend:10,hw1:13,hw2:21,total:78,grade:"B"},
+  {id:"6720602489",name:"นางสาวพรรณทิภา พูลมา",final:20,midterm:15,attend:10,hw1:13,hw2:23,total:81,grade:"B+"},
+  {id:"6720602497",name:"นางสาวพิชญ์สินี ภมรสูตร",final:19,midterm:15,attend:10,hw1:13,hw2:19,total:76,grade:"B"},
+  {id:"6720602501",name:"นายภูตะวัน สนธิเมือง",final:15,midterm:15,attend:10,hw1:12,hw2:16,total:68,grade:"C"},
+  {id:"6720602519",name:"นางสาวมนัสวี เพ็งพิณ",final:25,midterm:14,attend:10,hw1:12,hw2:21,total:82,grade:"B+"},
+  {id:"6720602527",name:"นางสาวมุชิตา คงทัน",final:25,midterm:14,attend:10,hw1:13,hw2:22,total:84,grade:"B+"},
+  {id:"6720602535",name:"นายรชต ทรงเพียรธรรม",final:19,midterm:14,attend:10,hw1:12,hw2:17,total:72,grade:"C+"},
+  {id:"6720602543",name:"นางสาวรัฐนันท์ มงคลลักษมี",final:19,midterm:15,attend:10,hw1:13,hw2:20,total:77,grade:"B"},
+  {id:"6720602551",name:"นายรัฐภาพ สงสุวงษ์",final:20,midterm:13,attend:10,hw1:13,hw2:19,total:75,grade:"B"},
+  {id:"6720602560",name:"นางสาลักขิกา สินฉาย",final:23,midterm:14,attend:10,hw1:13,hw2:17.5,total:77.5,grade:"B"},
+  {id:"6720602578",name:"นางสาวลักษิกา ลิ้มลิขิตอักษร",final:19,midterm:17,attend:10,hw1:13,hw2:22,total:81,grade:"B+"},
+  {id:"6720602586",name:"นางสาววรัญญา เพ็งสว่าง",final:22,midterm:16,attend:10,hw1:14,hw2:20,total:82,grade:"B+"},
+  {id:"6720602594",name:"นางสาววิชญาดา ชูวงค์วาลย์",final:23,midterm:14,attend:10,hw1:12,hw2:20,total:79,grade:"B"},
+  {id:"6720602608",name:"นายศรันย์ ครองระวะ",final:13,midterm:13,attend:10,hw1:13,hw2:17,total:66,grade:"C"},
+  {id:"6720602616",name:"นางสาวศรุดา หลีสิน",final:21,midterm:14,attend:10,hw1:13,hw2:23,total:81,grade:"B+"},
+  {id:"6720602624",name:"นางสาวศิรประภา ประสพสิน",final:29,midterm:14,attend:10,hw1:13,hw2:19.5,total:85.5,grade:"A"},
+  {id:"6720602632",name:"นางสาวศิริธรรม ธรรมรักษ์",final:22,midterm:12,attend:10,hw1:12,hw2:19,total:75,grade:"B"},
+  {id:"6720602641",name:"นางสาวศุภมาส สายะบุตร",final:19,midterm:12,attend:10,hw1:12,hw2:20,total:73,grade:"C+"},
+  {id:"6720602659",name:"นางสาวโศภชา อารีชม",final:26,midterm:14,attend:10,hw1:13,hw2:24,total:87,grade:"A"},
+  {id:"6720602667",name:"นายสรศักดิ์ นาบำรุง",final:23,midterm:13,attend:10,hw1:12,hw2:18.5,total:76.5,grade:"B"},
+  {id:"6720602675",name:"นายสิรภัส คำเรียง",final:25,midterm:15,attend:10,hw1:12,hw2:18,total:80,grade:"B+"},
+  {id:"6720602691",name:"นางสาวสิรินภา นกแก้ว",final:20,midterm:13,attend:10,hw1:12,hw2:18,total:73,grade:"C+"},
+  {id:"6720602705",name:"นางสาวสุนิชา แว่นศรีลา",final:19,midterm:13,attend:10,hw1:12,hw2:20,total:74,grade:"C+"},
+  {id:"6720602713",name:"นางสาวสุภชา วันรวม",final:18,midterm:15,attend:10,hw1:13,hw2:20,total:76,grade:"B"},
+  {id:"6720602721",name:"นางสาวเสาวณีย์ สุขสม",final:17,midterm:15,attend:10,hw1:12,hw2:19,total:73,grade:"C+"},
+  {id:"6720602730",name:"นายอนาวิล ทองรัมย์",final:25,midterm:15,attend:10,hw1:12,hw2:18.5,total:80.5,grade:"B+"},
+  {id:"6720602748",name:"นางสาวอมรรัตน์ สุทธิโพธิ์",final:23,midterm:15,attend:10,hw1:12,hw2:20,total:80,grade:"B+"}
+];
+
+const gradeConfig = {
+  "A":  { color: "#34d399", bg: "rgba(52, 211, 153, 0.15)", min: 85 },
+  "B+": { color: "#38bdf8", bg: "rgba(56, 189, 248, 0.15)", min: 80 },
+  "B":  { color: "#818cf8", bg: "rgba(129, 140, 248, 0.15)", min: 75 },
+  "C+": { color: "#fbbf24", bg: "rgba(251, 191, 36, 0.15)", min: 70 },
+  "C":  { color: "#fb923c", bg: "rgba(251, 146, 60, 0.15)", min: 65 },
+  "D+": { color: "#f87171", bg: "rgba(248, 113, 113, 0.15)", min: 60 },
+  "D":  { color: "#ef4444", bg: "rgba(239, 68, 68, 0.15)", min: 55 },
+  "F":  { color: "#dc2626", bg: "rgba(220, 38, 38, 0.15)", min: 0 }
+};
+
+const criteria = [
+  { grade: "A", range: "85 ขึ้นไป" },
+  { grade: "B+", range: "80–84" },
+  { grade: "B", range: "75–79" },
+  { grade: "C+", range: "70–74" },
+  { grade: "C", range: "65–69" },
+  { grade: "D+", range: "60–64" },
+  { grade: "D", range: "55–59" },
+  { grade: "F", range: "ต่ำกว่า 55" }
+];
+
+const scoreItems = [
+  { key: "final", label: "สอบปลายภาค", max: 30 },
+  { key: "midterm", label: "สอบกลางภาค", max: 20 },
+  { key: "attend", label: "เข้าเรียน", max: 10 },
+  { key: "hw1", label: "งาน 1", max: 15 },
+  { key: "hw2", label: "งาน 2", max: 25 }
+];
+
+// Enter key handler
+document.getElementById('studentIdInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') searchScore();
+});
+
+// Auto focus
+document.getElementById('studentIdInput').focus();
+
+function searchScore() {
+  const input = document.getElementById('studentIdInput').value.trim();
+  const errorEl = document.getElementById('errorMsg');
+  const resultEl = document.getElementById('resultSection');
+
+  errorEl.style.display = 'none';
+  resultEl.style.display = 'none';
+
+  if (!input) {
+    showError('กรุณากรอกรหัสนิสิต');
+    return;
+  }
+
+  const student = students.find(s => s.id === input);
+
+  if (!student) {
+    showError('ไม่พบรหัสนิสิต "' + input + '" ในระบบ กรุณาตรวจสอบอีกครั้ง');
+    return;
+  }
+
+  renderResult(student);
+}
+
+function showError(msg) {
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.textContent = msg;
+  errorEl.style.display = 'block';
+}
+
+function renderResult(student) {
+  const gc = gradeConfig[student.grade];
+
+  // Student Card
+  const cardHTML = `
+    <div class="student-info-header">
+      <div class="student-name-block">
+        <h2>${student.name}</h2>
+        <div class="student-id">รหัสนิสิต : ${student.id}</div>
+      </div>
+      <div class="grade-badge" style="color:${gc.color}; background:${gc.bg}; border: 2px solid ${gc.color}30;">
+        <small>เกรด</small>
+        ${student.grade}
+      </div>
+    </div>
+    <div class="scores-grid">
+      ${scoreItems.map((item, i) => {
+        const val = student[item.key];
+        const pct = (val / item.max) * 100;
+        const barColor = pct >= 80 ? '#34d399' : pct >= 60 ? '#38bdf8' : pct >= 40 ? '#fbbf24' : '#f87171';
+        return `
+          <div class="score-row">
+            <div class="score-label">${item.label} (${item.max})</div>
+            <div class="score-bar-bg">
+              <div class="score-bar-fill" data-width="${pct}" style="background: linear-gradient(90deg, ${barColor}cc, ${barColor});"></div>
+            </div>
+            <div class="score-value">${val}</div>
+          </div>`;
+      }).join('')}
+    </div>
+    <div class="total-section">
+      <div class="total-row">
+        <div class="total-label">คะแนนรวม</div>
+        <div class="total-score" style="color: ${gc.color};">
+          ${student.total} <small>/ 100</small>
+        </div>
+      </div>
+    </div>`;
+  
+  document.getElementById('studentCard').innerHTML = cardHTML;
+
+  // Criteria
+  const criteriaHTML = criteria.map(c => {
+    const cc = gradeConfig[c.grade];
+    const isActive = c.grade === student.grade;
+    return `
+      <div class="criteria-item ${isActive ? 'active' : ''}" style="${isActive ? `background:${cc.bg}; border: 1.5px solid ${cc.color}50;` : ''}">
+        <span class="criteria-grade" style="color:${cc.color}">${c.grade}</span>
+        <div class="criteria-range">${c.range}</div>
+      </div>`;
+  }).join('');
+  document.getElementById('criteriaGrid').innerHTML = criteriaHTML;
+
+  // Show
+  document.getElementById('searchSection').style.display = 'none';
+  document.getElementById('resultSection').style.display = 'block';
+  document.getElementById('resultSection').style.animation = 'none';
+  document.getElementById('resultSection').offsetHeight; // reflow
+  document.getElementById('resultSection').style.animation = 'fadeUp 0.6s ease-out';
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.score-bar-fill').forEach(bar => {
+      bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+  }, 100);
+}
+
+function goBack() {
+  document.getElementById('resultSection').style.display = 'none';
+  document.getElementById('searchSection').style.display = 'block';
+  document.getElementById('studentIdInput').value = '';
+  document.getElementById('studentIdInput').focus();
+  document.getElementById('errorMsg').style.display = 'none';
+}
+</script>
+
+</body>
+</html>
